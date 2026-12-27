@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/repo-logo.svg" alt="github-action-yes24 logo" width="100%">
+</p>
+
 # Github Action with Python
 - (1) YES24 cron Github Action
   - YES24 IT 신간 도서에 있는 TOP 40을 가져와서, 해당 Github Issue 업로드
