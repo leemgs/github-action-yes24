@@ -2,19 +2,22 @@ name: Share data between jobs
 
 on: [push]
 
+permissions:
+  contents: read
+
 jobs:
   job_1:
     name: Add 3 and 7
     runs-on: ubuntu-latest
     steps:
       - shell: bash
-        run: |
-          expr 3 + 7 > math-homework.txt
+        run: expr 3 + 7 > math-homework.txt
       - name: Upload math result for job 1
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: homework
+          name: homework-add
           path: math-homework.txt
+          if-no-files-found: error
 
   job_2:
     name: Multiply by 9
@@ -22,30 +25,34 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Download math result for job 1
-        uses: actions/download-artifact@v1
+        uses: actions/download-artifact@v4
         with:
-          name: homework
+          name: homework-add
+          path: homework
       - shell: bash
         run: |
-          value=`cat homework/math-homework.txt`
-          expr $value \* 9 > homework/math-homework.txt
+          value=$(cat homework/math-homework.txt)
+          expr "$value" \* 9 > homework/math-homework.txt
       - name: Upload math result for job 2
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: homework
+          name: homework-multiply
           path: homework/math-homework.txt
+          if-no-files-found: error
 
   job_3:
     name: Display results
     needs: job_2
-    runs-on: macOS-latest
+    runs-on: macos-latest
     steps:
       - name: Download math result for job 2
-        uses: actions/download-artifact@v1
+        uses: actions/download-artifact@v4
         with:
-          name: homework
+          name: homework-multiply
+          path: homework
       - name: Print the final result
         shell: bash
         run: |
-          value=`cat homework/math-homework.txt`
-          echo The result is $value
+          value=$(cat homework/math-homework.txt)
+          test "$value" = 90
+          echo "The result is $value"

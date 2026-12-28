@@ -1,39 +1,40 @@
-import requests
-from bs4 import BeautifulSoup
+from html import escape
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 
 def parsing_beautifulsoup(url):
-    """
-    뷰티풀 수프로 파싱하는 함수
-    :param url: paring할 URL. 여기선 YES24 Link
-    :return: BeautifulSoup soup Object
-    """
+    """Fetch HTML with a finite timeout; reject HTTP errors before parsing."""
+    import requests
+    from bs4 import BeautifulSoup
 
-    data = requests.get(url)
-
-    html = data.text
-    soup = BeautifulSoup(html, 'html.parser')
-    return soup
+    response = requests.get(url, timeout=30)
+    response.raise_for_status()
+    return BeautifulSoup(response.text, "html.parser")
 
 
 def extract_book_data(soup):
-    """
-    BeautifulSoup Object에서 book data를 추출하는 함수
-    :param soup: BeautifulSoup soup Object
-    :return: contents(str)
-    """
+    """Build escaped issue HTML from complete, YES24-hosted book rows."""
+    contents = []
+    for book in soup.select(".goodsTxtInfo"):
+        anchors = book.select("a")
+        prices = book.select(".priceB")
+        if not anchors or not prices:
+            continue
+        name = anchors[0].text.strip()
+        price = prices[0].text.strip()
+        href = next((a.get("href") for a in anchors[1:] + anchors[:1]
+                     if a.get("href") and not a.get("href").startswith("#")), None)
+        if not name or not price or not href:
+            continue
+        parsed = urlsplit(urljoin("https://www.yes24.com/", href))
+        host = parsed.hostname or ""
+        if parsed.scheme not in ("http", "https") or not (host == "yes24.com" or host.endswith(".yes24.com")):
+            continue
+        if parsed.username or parsed.password:
+            continue
+        url = urlunsplit(("https", parsed.netloc, parsed.path, parsed.query, parsed.fragment))
+        contents.append(f'<a href="{escape(url, quote=True)}">{escape(name)}</a>, {escape(price)}<br/>\n')
 
-    upload_contents = ''
-    new_books = soup.select(".goodsTxtInfo")
-    url_prefix = "http://www.yes24.com"
-
-    for new_book in new_books:
-        book_name = new_book.select("a")[0].text
-        url_suffix = new_book.select("a")[1].attrs['href']
-        url = url_prefix + url_suffix
-        price = new_book.select(".priceB")[0].text
-
-        content = f"<a href={url}>" + book_name + "</a>" + ", " + price + "<br/>\n"
-        upload_contents += content
-
-    return upload_contents
+    if not contents:
+        raise ValueError("No complete YES24 book rows found; the page layout may have changed.")
+    return "".join(contents)
