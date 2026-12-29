@@ -37,6 +37,16 @@ class CrawlerTest(unittest.TestCase):
         row = book([tag("Book", "/Product/Goods/99")], [tag("1000")])
         self.assertIn("/Product/Goods/99", extract_book_data(soup([row])))
 
+    def test_malformed_links_do_not_abort_valid_rows(self):
+        malformed = [book([tag("Bad link", href)], [tag("1000")])
+                     for href in ("https://[broken", "https://yes24.com:notaport/book")]
+        valid = book([tag("Valid book", "/Product/Goods/99")], [tag("1000")])
+        result = extract_book_data(soup(malformed + [valid]))
+        self.assertIn("/Product/Goods/99", result)
+        self.assertNotIn("Bad link", result)
+        with self.assertRaisesRegex(ValueError, "No complete"):
+            extract_book_data(soup(malformed))
+
     def test_invalid_or_empty_results_do_not_post(self):
         external = book([tag("Book", "https://example.org/")], [tag("1000")])
         with self.assertRaisesRegex(ValueError, "No complete"):

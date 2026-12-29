@@ -26,8 +26,14 @@ def extract_book_data(soup):
                      if a.get("href") and not a.get("href").startswith("#")), None)
         if not name or not price or not href:
             continue
-        parsed = urlsplit(urljoin("https://www.yes24.com/", href))
-        host = parsed.hostname or ""
+        try:
+            parsed = urlsplit(urljoin("https://www.yes24.com/", href))
+            host = parsed.hostname or ""
+            # Accessing port also validates malformed explicit port values.
+            parsed.port
+        except ValueError:
+            # A single malformed link must not discard other valid book rows.
+            continue
         if parsed.scheme not in ("http", "https") or not (host == "yes24.com" or host.endswith(".yes24.com")):
             continue
         if parsed.username or parsed.password:

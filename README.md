@@ -17,7 +17,7 @@ YES24 IT 신간 도서 조회, Python 실행, 작업 간 파일 전달을 학습
 ## 소스
 
 - `main.py`: 조회 날짜를 한국시간으로 계산하고 GitHub 이슈로 결과 등록
-- `crawling_yes24.py`: HTTP 응답 검증, 도서 정보 HTML 추출, 불완전한 행 제외
+- `crawling_yes24.py`: HTTP 응답 검증, 도서 정보 HTML 추출, 불완전한 행 및 잘못된 URL 제외
 - `github_utils.py`: GitHub 저장소 조회 및 이슈 생성
 - `hello.py`: 간단한 워크플로 실행 예제
 
